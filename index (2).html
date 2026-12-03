@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Calendar</title>
+<style>
+@page{size:A4 landscape;margin:8mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Helvetica,Arial,sans-serif;background:#eee;color:#111}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
+button,select,input{font:inherit;padding:8px 12px;border:1px solid #888;border-radius:6px;background:#fff;color:#111}
+input{width:90px}
+.scroll{overflow-x:auto;padding:0 12px 12px}
+.sheet{width:281mm;margin:0 auto 12px;background:#fff}
+h1{font-size:18pt;padding:2mm 0 3mm;display:flex;justify-content:space-between;align-items:baseline}
+h1 small{font-size:9pt;font-weight:normal}
+.row{display:grid;grid-template-columns:11mm repeat(7,37mm) 11mm;height:var(--row)}
+.row.head{height:7mm}
+.row>div{border-right:1px solid #444;border-bottom:1px solid #444;overflow:hidden}
+.row>div:first-child{border-left:1px solid #444}
+.head>div{border-top:1px solid #444;font-size:9pt;font-weight:bold;display:flex;align-items:center;justify-content:center}
+.week{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;font-size:7pt}
+.week b{font-family:"Times New Roman",serif;font-size:15pt}
+.day{display:grid;grid-template-columns:19mm 1fr;grid-template-rows:6mm 1fr}
+.num{grid-column:1/3;font-size:10pt;font-weight:bold;padding:1mm 1.5mm}
+.out{background:#f3f3f3}
+.sde,.times{display:flex;flex-direction:column;justify-content:space-around;padding:0 0 1mm 1.5mm}
+.sde span{flex:1;display:flex;align-items:center;font-size:9pt;font-weight:bold}
+.times{border-left:1px dotted #999;padding:0 1.5mm 1mm}
+.times span{font-size:6.5pt;color:#555;height:6.5mm;display:flex;align-items:flex-end;border-bottom:1px solid #999}
+.key{display:flex;flex-direction:column;align-items:center;padding:6mm 0 1mm;font-size:11pt;font-weight:bold}
+.key span{flex:1;display:flex;align-items:center}
+.other .num{color:#999;font-weight:normal}
+@media print{
+ body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ nav{display:none}.scroll{overflow:visible;padding:0}
+ .sheet{margin:0;break-after:page}.sheet:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<nav>
+ <button id="prev" aria-label="Previous month">&#9664;</button>
+ <select id="month" aria-label="Month"></select>
+ <input id="year" type="number" min="1900" max="2200" aria-label="Year">
+ <button id="next" aria-label="Next month">&#9654;</button>
+ <button id="print">Print month</button>
+ <button id="printYear">Print whole year</button>
+</nav>
+<div class="scroll" id="out"></div>
+<script>
+const $=id=>document.getElementById(id);
+const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const now=new Date(),thu=new Date(now.getFullYear(),now.getMonth(),now.getDate()+4-(now.getDay()||7));
+let y=thu.getFullYear(),m=thu.getMonth();
+function roman(n){let s='';for(const[v,r]of[[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){s+=r;n-=v}return s}
+function sheet(y,m){
+ const first=new Date(Date.UTC(y,m,1));
+ // Monday-Sunday weeks; a week belongs to the month holding its Thursday, so every month has 4 or 5
+ const firstThu=1+(4-first.getUTCDay()+7)%7;
+ const rows=Math.floor((new Date(Date.UTC(y,m+1,0)).getUTCDate()-firstThu)/7)+1;
+ const d=new Date(Date.UTC(y,m,firstThu-3));
+ let h=`<section class="sheet" style="--row:${168/rows}mm"><h1>${M[m]} ${y}</h1><div class="row head"><div></div>`+
+  ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(x=>`<div>${x}</div>`).join('')+'<div>Week</div></div>';
+ for(let w=0;w<rows;w++){
+  h+=`<div class="row"><div class="key"><span>S</span><span>D</span><span>E</span></div>`;
+  for(let i=0;i<7;i++){
+   h+=`<div class="day${d.getUTCMonth()!==m?' other':''}"><div class="num">${d.getUTCDate()}</div><div class="sde"></div><div class="times"><span></span><span></span><span></span></div></div>`;
+   d.setUTCDate(d.getUTCDate()+1);
+  }
+  h+=`<div class="week"><b>${roman(w+1)}</b></div></div>`;
+ }
+ return h+'</section>';
+}
+function show(){$('month').value=m;$('year').value=y;$('out').innerHTML=sheet(y,m)}
+function step(n){const t=new Date(Date.UTC(y,m+n,1));y=t.getUTCFullYear();m=t.getUTCMonth();show()}
+$('month').innerHTML=M.map((x,i)=>`<option value="${i}">${x}</option>`).join('');
+$('month').onchange=e=>{m=+e.target.value;show()};
+$('year').onchange=e=>{const v=+e.target.value;if(v>=1900&&v<=2200)y=v;show()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('print').onclick=()=>window.print();
+$('printYear').onclick=()=>{$('out').innerHTML=M.map((_,i)=>sheet(y,i)).join('');window.print()};
+addEventListener('afterprint',show);
+show();
+</script>
+</body>
+</html>
