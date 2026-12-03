@@ -31,7 +31,7 @@ h1 small{font-size:9pt;font-weight:normal}
 .times span{font-size:6.5pt;color:#555;height:6.5mm;display:flex;align-items:flex-end;border-bottom:1px solid #999}
 .key{display:flex;flex-direction:column;align-items:center;padding:6mm 0 1mm;font-size:11pt;font-weight:bold}
 .key span{flex:1;display:flex;align-items:center}
-.next .num{color:#999;font-weight:normal}
+.other .num{color:#999;font-weight:normal}
 @media print{
  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  nav{display:none}.scroll{overflow:visible;padding:0}
@@ -52,21 +52,22 @@ h1 small{font-size:9pt;font-weight:normal}
 <script>
 const $=id=>document.getElementById(id);
 const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
-let y=new Date().getFullYear(),m=new Date().getMonth();
+const now=new Date(),thu=new Date(now.getFullYear(),now.getMonth(),now.getDate()+4-(now.getDay()||7));
+let y=thu.getFullYear(),m=thu.getMonth();
 function roman(n){let s='';for(const[v,r]of[[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){s+=r;n-=v}return s}
 function sheet(y,m){
  const first=new Date(Date.UTC(y,m,1));
- // weeks are 7-day blocks (1-7 = I, 8-14 = II ...), so columns start on the weekday of the 1st
- const days=new Date(Date.UTC(y,m+1,0)).getUTCDate(),rows=Math.ceil(days/7),start=first.getUTCDay();
- const W=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ // Monday-Sunday weeks; a week belongs to the month holding its Thursday, so every month has 4 or 5
+ const firstThu=1+(4-first.getUTCDay()+7)%7;
+ const rows=Math.floor((new Date(Date.UTC(y,m+1,0)).getUTCDate()-firstThu)/7)+1;
+ const d=new Date(Date.UTC(y,m,firstThu-3));
  let h=`<section class="sheet" style="--row:${168/rows}mm"><h1>${M[m]} ${y}</h1><div class="row head"><div></div>`+
-  W.map((_,i)=>`<div>${W[(start+i)%7]}</div>`).join('')+'<div>Week</div></div>';
+  ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(x=>`<div>${x}</div>`).join('')+'<div>Week</div></div>';
  for(let w=0;w<rows;w++){
   h+=`<div class="row"><div class="key"><span>S</span><span>D</span><span>E</span></div>`;
-  for(let i=1;i<=7;i++){
-   const n=w*7+i;
-   // the last week runs on into the next month: those days keep their lines, with a grey number
-   h+=`<div class="day${n>days?' next':''}"><div class="num">${n>days?n-days:n}</div><div class="sde"></div><div class="times"><span></span><span></span><span></span></div></div>`;
+  for(let i=0;i<7;i++){
+   h+=`<div class="day${d.getUTCMonth()!==m?' other':''}"><div class="num">${d.getUTCDate()}</div><div class="sde"></div><div class="times"><span></span><span></span><span></span></div></div>`;
+   d.setUTCDate(d.getUTCDate()+1);
   }
   h+=`<div class="week"><b>${roman(w+1)}</b></div></div>`;
  }
